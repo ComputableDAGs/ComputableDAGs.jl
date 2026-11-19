@@ -7,6 +7,7 @@ can communicate with each other without network. It is made up of one or more
 """
 struct Machine
     devices::Vector{AbstractDevice}
+    entry_machine::Bool
 end
 
 """

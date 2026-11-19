@@ -9,7 +9,7 @@ RNG = Random.Xoshiro(987)
 @testset "Cluster" begin
     cpu1 = CPU(16, true)
     cpu2 = CPU(8, false)
-    m1 = Machine([cpu1])
-    m2 = Machine([cpu2])
+    m1 = Machine([cpu1], true)
+    m2 = Machine([cpu2], false)
     c = Cluster{ZMQDeviceManager}([m1, m2])
 end

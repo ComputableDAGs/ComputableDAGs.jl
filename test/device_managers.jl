@@ -16,7 +16,7 @@ RNG = Xoshiro(69)
     id2 = cpu2.id
     id3 = cpu3.id
 
-    machine = Machine([cpu1, cpu2, cpu3])
+    machine = Machine([cpu1, cpu2, cpu3], true)
     cluster = Cluster{DEV_MANAGER_BACKEND}([machine])
 
     @testset "Creation" begin

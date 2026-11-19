@@ -15,7 +15,7 @@ foo(x, y) = y - x
 bar(x, y, z) = (x * y, x * z)
 
 TEST_CPU = CPU(1, true)
-TEST_CLUSTER = Cluster{ZMQDeviceManager}([Machine([TEST_CPU])])
+TEST_CLUSTER = Cluster{ZMQDeviceManager}([Machine([TEST_CPU], true)])
 
 TESTING_TAPE = Tape(
     [ExprAssignment(Expr(:call, getindex, :input, 1), :x)],
@@ -60,7 +60,7 @@ end
     cpu1 = CPU(1, false)
     cpu2 = CPU(1, true)
 
-    machine = Machine([cpu0, cpu1, cpu2])
+    machine = Machine([cpu0, cpu1, cpu2], true)
     cluster = Cluster{ZMQDeviceManager}([machine])
 
     data_ids = Dict{Int, UUID}()
