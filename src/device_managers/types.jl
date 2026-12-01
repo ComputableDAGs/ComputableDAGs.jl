@@ -13,6 +13,7 @@ abstract type AbstractDeviceManager end
 Device manager using ZeroMQ.
 """
 struct ZMQDeviceManager <: AbstractDeviceManager
+    shared_dir_path::String
     tcp_sockets::Dict{UUID, Socket}
     ipc_sockets::Dict{UUID, Socket}
 end

@@ -1,13 +1,13 @@
-function _socket_path_from_ids(id1::UUID, id2::UUID)
-    return "/tmp/cdags_" * string(id1) * "_" * string(id2) * ".socket"
+function _socket_path_from_ids(shared_dir_path::String, id1::UUID, id2::UUID)
+    return joinpath(shared_dir_path, "cdags_$(string(id1))_$(string(id2)).socket")
 end
 
-function _bind_tcp_on_free_port(socket::Socket)
+function _bind_tcp_on_free_port(socket::Socket, hostname::String)
     port = MANAGEMENT_PORT + 1
     cont = true
     while cont
         try
-            bind(socket, "tcp://0.0.0.0:" * string(port))
+            bind(socket, "tcp://$(hostname):" * string(port))
             cont = false
         catch e
             if e isa StateError
@@ -34,7 +34,9 @@ See also: [`close_device_manager`](@ref)
 """
 function create_device_manager(
         cluster::Cluster{ZMQDeviceManager},
-        this::UUID,
+        this::UUID;
+        shared_dir_path::String = join(homedir(), ".ipc_comm/"),
+        local_ipc_path::String = "/tmp/",
     )
     ctx = ZMQ.context()
 
@@ -44,17 +46,74 @@ function create_device_manager(
     # TODO: set up socket on management port with some sort of publish/subscribe protocol for every device to publish
     # its own address/port and collect every other device's address/port
     if !isempty(devices_off_machine)
-        @warn "There are off-machine devices which is not currently implemented"
+        @debug "Setting up off_machine communication"
+
+        if !isdir(shared_dir_path)
+            @debug "Path for temporary IPC sockets '$shared_dir_path' did not exist, creating"
+            mkpath(shared_dir)
+        end
     end
 
+    # Set up own IPC sockets per off-machine device in a shared filesystem first
+    tcp_ipc_sockets = Dict{UUID, Socket}()
+    @debug "Setting up temporary ipc sockets in $(shared_dir_path)"
+    for dev in devices_off_machine
+        @debug "temporarily connecting/binding $dev on $this for off machine networking"
+
+        tcp_ipc_sockets[dev.id] = Socket(ctx, PAIR)
+
+        # smaller id creates the socket, bigger id connects
+        if this < dev.id
+            bind(ipc_sockets[dev.id], "ipc://" * _socket_path_from_ids(shared_dir_path, this, dev.id))
+        else
+            # TODO: make this a non-busy wait somehow
+            while !issocket(_socket_path_from_ids(shared_dir_path, dev.id, this))
+                sleep(0.001)
+                yield()
+            end
+            connect(ipc_sockets[dev.id], "ipc://" * _socket_path_from_ids(shared_dir_path, dev.id, this))
+        end
+    end
+
+    # TODO: can we make sure this resolves to an interface that has infiniband/high bandwidth?
+    hostname = gethostname()
+
+    @debug "Connecting to off_machine devices, own socket is on hostname '$(hostname)'"
+    tcp_sockets = Dict{UUID, Socket}()
     # Set up own TCP socket per off-machine device
-    #=
     for dev in devices_off_machine
         tcp_sockets[dev] = Socket(ctx, PAIR)
-        port = _bind_tcp_on_free_port(tcp_sockets[dev])
+
+        # smaller id creates the socket, bigger id connects
+        if this < dev.id
+            # creating socket means we find a free port, open it, and send the connection info to the corresponding device
+            port = _bind_tcp_on_free_port(tcp_sockets[dev], hostname)
+
+            ZMQ.send(tcp_ipc_sockets[dev.id], _serialize("$(hostname)$(port)"))
+        else
+            # connecting to the socket means we wait for the other side to open theirs, which means waiting for a message on the corresponding temporary ipc socket telling us where to connect, then connecting accordingly
+            msg = ZMQ.recv(tcp_ipc_sockets[dev.id])
+            bind(socket, "tcp://$(_deserialize(msg))")
+        end
+
         @debug "Set up TCP socket on port $port"
     end
-    =#
+
+    # Close temporary IPC sockets for tcp setup again
+    @debug "Removing temporary ipc sockets"
+    for (dev_id, s) in tcp_ipc_sockets
+        close(s)
+        # only remove the ones this device created
+        if (this < dev_id)
+            try
+                sock_path = _socket_path_from_ids(shared_dir_path, this, dev_id)
+                rm(sock_path)
+            catch
+                @warn "failed to remove socket file"
+            end
+        end
+    end
+
 
     # Set up own IPC socket per on-machine device
     ipc_sockets = Dict{UUID, Socket}()
@@ -65,17 +124,14 @@ function create_device_manager(
 
         # smaller id creates the socket, bigger id connects
         if this < dev.id
-            bind(ipc_sockets[dev.id], "ipc://" * _socket_path_from_ids(this, dev.id))
+            bind(ipc_sockets[dev.id], "ipc://" * _socket_path_from_ids(local_ipc_path, this, dev.id))
         else
             # TODO: make this a non-busy wait somehow
-            while !issocket(_socket_path_from_ids(dev.id, this))
-                # TODO: fix
-                # this sucks badly but yield is not enough when julia isn't executed with some number of threads
-                # I assume it's because it yields between thread 0 and 1 and never gets to threads 2+
+            while !issocket(_socket_path_from_ids(local_ipc_path, dev.id, this))
                 sleep(0.001)
                 yield()
             end
-            connect(ipc_sockets[dev.id], "ipc://" * _socket_path_from_ids(dev.id, this))
+            connect(ipc_sockets[dev.id], "ipc://" * _socket_path_from_ids(local_ipc_path, dev.id, this))
         end
     end
 
@@ -83,7 +139,8 @@ function create_device_manager(
     # TODO: add off-machine devices here
 
     return ZMQDeviceManager(
-        Dict{UUID, Socket}(),     #tcp_sockets,
+        shared_dir_path,
+        tcp_sockets,
         ipc_sockets,
     )
 end
@@ -104,7 +161,7 @@ function close_device_manager(manager::ZMQDeviceManager, this::UUID)
         # only remove the ones this device created
         if (this < dev_id)
             try
-                sock_path = _socket_path_from_ids(this, dev_id)
+                sock_path = _socket_path_from_ids("/tmp/", this, dev_id)
                 rm(sock_path)
             catch
                 @warn "failed to remove socket file"

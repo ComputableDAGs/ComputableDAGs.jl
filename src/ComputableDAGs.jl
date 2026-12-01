@@ -42,6 +42,7 @@ include("devices/properties.jl")
 include("instructions/utils.jl")
 include("instructions/code_gen.jl")
 
+include("device_managers/utils.jl")
 include("device_managers/communication.jl")
 include("device_managers/create.jl")
 include("device_managers/code_gen.jl")
