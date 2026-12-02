@@ -93,7 +93,7 @@ function create_device_manager(
             port = _bind_tcp_on_free_port(tcp_sockets[dev.id], hostname)
 
             @info "Bound to $hostname:$port, sending to other device"
-            ZMQ.send(tcp_ipc_sockets[dev.id], _serialize("$(hostname):$(port)"))
+            # ZMQ.send(tcp_ipc_sockets[dev.id], _serialize("$(hostname):$(port)"))
         else
             # connecting to the socket means we wait for the other side to open theirs, which means waiting for a message on the corresponding temporary ipc socket telling us where to connect, then connecting accordingly
             msg = _deserialize(ZMQ.recv(tcp_ipc_sockets[dev.id]))

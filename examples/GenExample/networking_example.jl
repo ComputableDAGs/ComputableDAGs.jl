@@ -80,4 +80,41 @@ tape2 = Tape(
 
 tape_rack = TapeRack(Dict{AbstractDevice, Tape}((cpu0 => tape0, cpu1 => tape1, cpu2 => tape2)))
 
-tape_files(tape_rack, cluster, GenExample)
+files = tape_files(tape_rack, cluster, GenExample)
+
+# not quite correct, would need to make sure that dev2 is the entry device
+i = 0
+for file in files
+    open("out/dev$(i).jl", "w") do f
+        if startswith(file, "entry")
+            println(f, "f = include(\"$(basename(file))\")")
+            println(f, "f((1,))")
+        else
+            println(f, "include(\"$(basename(file))\")")
+        end
+    end
+    global i += 1
+end
+
+## Create sbatch file using VirtualClusters.jl
+using VirtualClusters
+
+c = VirtualCluster()
+
+dir = dirname(@__FILE__)
+
+t0 = MachineTask("apptainer exec ~/repos/cluster-utils/CUDA_apptainer.sif julia --project=$(dir) $(dir)/out/dev0.jl", 1, 1)
+t1 = MachineTask("apptainer exec ~/repos/cluster-utils/CUDA_apptainer.sif julia --project=$(dir) $(dir)/out/dev1.jl", 1, 1)
+t2 = MachineTask("apptainer exec ~/repos/cluster-utils/CUDA_apptainer.sif julia --project=$(dir) $(dir)/out/dev2.jl", 1, 1)
+
+m1 = VirtualClusters.Machine(2, CPUCore(2, 4.0), [t0, t1], 2)
+m2 = VirtualClusters.Machine(1, CPUCore(2, 4.0), [t2], 1)
+
+add!(c, m1)
+add!(c, m2)
+
+conf = SlurmAllocConfig(; job_name = "gen_ex", time = "10:00")
+
+open("out/sbatch_genexample.sh", "w") do f
+    println(f, to_sbatch(c; config = conf, modules = ["apptainer/1.5.0"]))
+end

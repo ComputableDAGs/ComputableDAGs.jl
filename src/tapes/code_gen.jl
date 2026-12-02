@@ -63,6 +63,8 @@ end
 function tape_files(tape_rack::TapeRack, cluster::Cluster, context_module::Module; path::String = "./out/")
     mkpath(path)
 
+    files = String[]
+
     for (dev, tape) in tape_rack.tapes
         dev_id = dev.id
         function_body = lower(tape, cluster)
@@ -74,6 +76,7 @@ function tape_files(tape_rack::TapeRack, cluster::Cluster, context_module::Modul
         end
 
         filepath = joinpath(path, filename)
+        push!(files, filepath)
 
         dev_id_san = replace(string(dev_id), "-" => "_")
 
@@ -98,7 +101,7 @@ function tape_files(tape_rack::TapeRack, cluster::Cluster, context_module::Modul
             end
         end
     end
-    return nothing
+    return files
 end
 
 """
