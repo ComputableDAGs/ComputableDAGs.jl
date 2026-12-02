@@ -8,6 +8,7 @@ module ComputableDAGs
 using UUIDs
 using ZMQ
 using Serialization
+using Base64
 
 using RuntimeGeneratedFunctions
 RuntimeGeneratedFunctions.init(@__MODULE__)

@@ -4,6 +4,7 @@ version = "0.6.0"
 authors = ["Anton Reinhard <a.reinhard@hzdr.de>", "Uwe Hernandez Acosta"]
 
 [deps]
+Base64 = "2a0f44e3-6c83-55bd-87e4-b1978d98bd5f"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 RuntimeGeneratedFunctions = "7e49a35a-f44a-4d26-94aa-eba1b4ca6b47"
 Serialization = "9e88b42a-f829-5b0c-bbe9-9e923198166b"
@@ -28,6 +29,7 @@ oneAPIExt = "oneAPI"
 
 [compat]
 AMDGPU = "2"
+Base64 = "1.11.0"
 CUDA = "5"
 KernelAbstractions = "0.9.38"
 RuntimeGeneratedFunctions = "0.5.23"
