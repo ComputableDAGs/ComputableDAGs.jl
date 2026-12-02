@@ -12,7 +12,7 @@ using Serialization
 using RuntimeGeneratedFunctions
 RuntimeGeneratedFunctions.init(@__MODULE__)
 
-export ComputableDAG, CDAG
+export ComputableDAG, CDAG, Cluster, tape_files
 export @compute_task, @assemble_cdag
 
 include("utility.jl")
@@ -37,6 +37,7 @@ include("computable_dags/create.jl")
 include("computable_dags/macros.jl")
 include("computable_dags/properties.jl")
 
+include("devices/create.jl")
 include("devices/properties.jl")
 
 include("instructions/utils.jl")

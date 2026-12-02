@@ -1,0 +1,13 @@
+name = "GenExample"
+uuid = "0e2299d7-1584-4706-9297-528bea1f2eb4"
+version = "0.1.0"
+authors = ["AntonReinhard <anton.reinhard@proton.me>"]
+
+[deps]
+ComputableDAGs = "62933717-1c9d-4a3f-b06f-7ab7f17ca32d"
+
+[sources]
+ComputableDAGs = {path = "../.."}
+
+[compat]
+ComputableDAGs = "0.6.0"
