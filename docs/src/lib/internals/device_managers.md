@@ -4,7 +4,7 @@ CurrentModule = ComputableDAGs
 
 # Device Managers
 
-Device managers manage [`AbstractDevice`](@ref)s by taking care of communication
+Device managers manage `Devices` from VirtualClusters.jl by taking care of communication
 aspects through a unified interface.
 
 ## Types

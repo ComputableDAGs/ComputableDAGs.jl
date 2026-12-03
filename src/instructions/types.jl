@@ -61,11 +61,11 @@ the given destination device. This is collaborative, so the destination device
 must have a corresponding [`RecvInstruction`](@ref).
 """
 struct SendInstruction <: AbstractCommunicationInstruction
-    dest::AbstractDevice
+    dest_id::UUID
 
     on_machine::Bool
 
-    id::UUID
+    data_id::UUID
 end
 
 """
@@ -78,11 +78,11 @@ the origin device must have a corresponding [`SendInstruction`](@ref).
 `T` is the type of the expected value to receive.
 """
 struct RecvInstruction{T} <: AbstractCommunicationInstruction
-    origin::AbstractDevice
+    origin_id::UUID
 
     on_machine::Bool
 
-    id::UUID
+    data_id::UUID
 
     type::Type{T}
 end

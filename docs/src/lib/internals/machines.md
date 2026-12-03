@@ -8,7 +8,6 @@ CurrentModule = ComputableDAGs
 
 ```@docs
 Cluster
-Machine
 ```
 
 ## Functions

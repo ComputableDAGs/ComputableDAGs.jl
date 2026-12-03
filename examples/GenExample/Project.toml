@@ -8,7 +8,7 @@ ComputableDAGs = "62933717-1c9d-4a3f-b06f-7ab7f17ca32d"
 VirtualClusters = "f2aa9bf7-465e-4ea7-b244-4f2d2ff54025"
 
 [sources]
-ComputableDAGs = {path = "/home/antonr/repos/CDAGsv2.jl/"}
+ComputableDAGs = {rev = "rework", url = "https://github.com/ComputableDAGs/ComputableDAGs.jl"}
 VirtualClusters = {rev = "initial_features", url = "/home/antonr/repos/VirtualClusters.jl"}
 
 [compat]

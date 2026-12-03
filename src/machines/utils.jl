@@ -8,7 +8,7 @@ device_manager_type(::Cluster{T}) where {T} = T
 """
     has_device(machine::Machine, device_id::UUID)
 
-Return whether the [`AbstractDevice`](@ref) with the given id is part of the
+Return whether the `Device` with the given id is part of the
 [`Machine`](@ref).
 """
 function has_device(machine::Machine, device_id::UUID)

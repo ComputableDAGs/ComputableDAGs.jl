@@ -6,7 +6,7 @@ using GenExample
 using ComputableDAGs: Tape, TapeRack, lower, tape_function, to_var_name
 using ComputableDAGs: AbstractInstruction, ExprAssignment, FunctionCall,
     SendInstruction, RecvInstruction, CPU, Cluster, Machine, ZMQDeviceManager,
-    AbstractDevice, tape_files
+    Device, tape_files
 
 ComputableDAGs.init(GenExample)
 
@@ -78,7 +78,7 @@ tape2 = Tape(
     cpu2
 )
 
-tape_rack = TapeRack(Dict{AbstractDevice, Tape}((cpu0 => tape0, cpu1 => tape1, cpu2 => tape2)))
+tape_rack = TapeRack(Dict{Device, Tape}((cpu0 => tape0, cpu1 => tape1, cpu2 => tape2)))
 
 files = tape_files(tape_rack, cluster, GenExample)
 
