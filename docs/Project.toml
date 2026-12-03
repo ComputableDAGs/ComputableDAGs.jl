@@ -6,4 +6,4 @@ Literate = "98b081ad-f1c9-55d3-8b20-4c87d4299306"
 RuntimeGeneratedFunctions = "7e49a35a-f44a-4d26-94aa-eba1b4ca6b47"
 
 [sources]
-ComputableDAGs = {path = "/home/antonr/repos/CDAGsv2/docs/.."}
+ComputableDAGs = {path = "/home/antonr/repos/CDAGsv2.jl/docs/.."}

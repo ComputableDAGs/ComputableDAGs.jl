@@ -1,7 +1,13 @@
 function _socket_path_from_ids(shared_dir_path::String, id1::UUID, id2::UUID)
     s1 = string(base64encode(UInt128(id1)))
     s2 = string(base64encode(UInt128(id2)))
-    return joinpath(shared_dir_path, "cdags_$(s1)_$(s2).socket")
+    return joinpath(shared_dir_path, replace("cdags_$(s1)_$(s2).socket", "/" => "_"))
+end
+
+function _file_path_from_ids(shared_dir_path::String, id1::UUID, id2::UUID)
+    s1 = string(id1)
+    s2 = string(id2)
+    return joinpath(shared_dir_path, "cdags_$(s1)_$(s2).txt")
 end
 
 function _bind_tcp_on_free_port(socket::Socket, hostname::String)
@@ -56,30 +62,6 @@ function create_device_manager(
         end
     end
 
-    # Set up own IPC sockets per off-machine device in a shared filesystem first
-    tcp_ipc_sockets = Dict{UUID, Socket}()
-    @info "Setting up temporary ipc sockets in $(shared_dir_path)"
-    for dev in devices_off_machine
-        @info "temporarily connecting/binding $dev on $this for off machine networking"
-
-        tcp_ipc_sockets[dev.id] = Socket(ctx, PAIR)
-
-        # smaller id creates the socket, bigger id connects
-        if this < dev.id
-            @info "Creating socket file '$(_socket_path_from_ids(shared_dir_path, this, dev.id))'"
-            bind(tcp_ipc_sockets[dev.id], "ipc://" * _socket_path_from_ids(shared_dir_path, this, dev.id))
-        else
-            @info "Connecting to socket file '$(_socket_path_from_ids(shared_dir_path, dev.id, this))'"
-            # TODO: make this a non-busy wait somehow
-            while !issocket(_socket_path_from_ids(shared_dir_path, dev.id, this))
-                sleep(0.001)
-                yield()
-            end
-            @info "Done waiting"
-            connect(tcp_ipc_sockets[dev.id], "ipc://" * _socket_path_from_ids(shared_dir_path, dev.id, this))
-        end
-    end
-
     # TODO: can we make sure this resolves to an interface that has infiniband/high bandwidth?
     hostname = gethostname()
 
@@ -91,35 +73,28 @@ function create_device_manager(
 
         # smaller id creates the socket, bigger id connects
         if this < dev.id
-            # creating socket means we find a free port, open it, and send the connection info to the corresponding device
             port = _bind_tcp_on_free_port(tcp_sockets[dev.id], hostname)
 
-            @info "Bound to $hostname:$port, sending to other device"
-            # ZMQ.send(tcp_ipc_sockets[dev.id], _serialize("$(hostname):$(port)"))
+            filepath = _file_path_from_ids(shared_dir_path, this, dev.id)
+            @info "Bound to $hostname:$port, writing file for other device at $(filepath)"
+            open(filepath, "w") do f
+                print(f, "$(hostname):$(port)")
+            end
         else
-            # connecting to the socket means we wait for the other side to open theirs, which means waiting for a message on the corresponding temporary ipc socket telling us where to connect, then connecting accordingly
-            msg = _deserialize(ZMQ.recv(tcp_ipc_sockets[dev.id]))
-            @info "Received info from other device to connect to $msg"
-
+            filepath = _file_path_from_ids(shared_dir_path, dev.id, this)
+            while !isfile(filepath)
+                sleep(0.001)
+                yield()
+            end
+            @info "Done waiting for file"
+            msg = readline(filepath)
+            rm(filepath)
+            @info "Received info from other device to connect to $msg, connecting"
             connect(tcp_sockets[dev.id], "tcp://$(msg)")
         end
-    end
 
-    # Close temporary IPC sockets for tcp setup again
-    @info "Removing temporary ipc sockets"
-    for (dev_id, s) in tcp_ipc_sockets
-        close(s)
-        # only remove the ones this device created
-        if (this < dev_id)
-            try
-                sock_path = _socket_path_from_ids(shared_dir_path, this, dev_id)
-                rm(sock_path)
-            catch
-                @warn "failed to remove socket file"
-            end
-        end
+        @info "Connected to device $(dev.id)"
     end
-
 
     # Set up own IPC socket per on-machine device
     ipc_sockets = Dict{UUID, Socket}()
