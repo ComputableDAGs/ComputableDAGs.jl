@@ -69,11 +69,13 @@ function create_device_manager(
             @info "Creating socket file '$(_socket_path_from_ids(shared_dir_path, this, dev.id))'"
             bind(tcp_ipc_sockets[dev.id], "ipc://" * _socket_path_from_ids(shared_dir_path, this, dev.id))
         else
+            @info "Connecting to socket file '$(_socket_path_from_ids(shared_dir_path, dev.id, this))'"
             # TODO: make this a non-busy wait somehow
             while !issocket(_socket_path_from_ids(shared_dir_path, dev.id, this))
                 sleep(0.001)
                 yield()
             end
+            @info "Done waiting"
             connect(tcp_ipc_sockets[dev.id], "ipc://" * _socket_path_from_ids(shared_dir_path, dev.id, this))
         end
     end
