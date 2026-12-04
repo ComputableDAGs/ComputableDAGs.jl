@@ -2,7 +2,7 @@
     CDAGCluster{DEV_MANAGER <: AbstractDeviceManager}
 
 A thin wrapper around a VirtualClusters.jl Cluster. It contains additional
-information about the entry device.
+information about the entry device, namely its ID.
 
 A cluster represents the entirety of the hardware that a
 [`ComputableDAG`](@ref) can be executed on. It is made up of one or more
@@ -10,5 +10,6 @@ A cluster represents the entirety of the hardware that a
 [`AbstractDeviceManager`](@ref) used by the cluster.
 """
 struct CDAGCluster{DEV_MANAGER <: AbstractDeviceManager}
-    cluster::VirtualCluster
+    virtual_cluster::VirtualCluster
+    entry_dev_id::UUID
 end

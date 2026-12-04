@@ -27,11 +27,11 @@ function access_expr(symbol::Symbol)
 end
 
 """
-    lower_to_expr(function_call::FunctionCall{VAL_T}, dev::CPU) where {VAL_T}
+    lower_to_expr(function_call::FunctionCall{VAL_T}, dev::CPUCore) where {VAL_T}
 
 Generate and return an expression from this function call.
 """
-function lower_to_expr(function_call::FunctionCall{VAL_T}, ::CPU) where {VAL_T}
+function lower_to_expr(function_call::FunctionCall{VAL_T}, ::Type{CPUCore}) where {VAL_T}
     fc_expr = Expr(
         :call,
         function_call.func,
@@ -45,11 +45,11 @@ function lower_to_expr(function_call::FunctionCall{VAL_T}, ::CPU) where {VAL_T}
 end
 
 """
-    lower_to_expr(assignment::ExprAssignment, dev::CPU)
+    lower_to_expr(assignment::ExprAssignment, dev::CPUCore)
 
 Generate and return an expression from this expression assignment.
 """
-function lower_to_expr(assignment::ExprAssignment, ::CPU)
+function lower_to_expr(assignment::ExprAssignment, ::Type{CPUCore})
     return Expr(
         :(=),
         assignment.return_symbol,
@@ -58,20 +58,20 @@ function lower_to_expr(assignment::ExprAssignment, ::CPU)
 end
 
 """
-    lower_to_expr(send_instruction::SendInstruction, ::CPU)
+    lower_to_expr(send_instruction::SendInstruction, ::CPUCore)
 
-Generate and return an expression from this send instruction on a [`CPU`](@ref).
+Generate and return an expression from this send instruction on a `CPUCore`.
 """
-function lower_to_expr(send_instruction::SendInstruction, ::CPU)
+function lower_to_expr(send_instruction::SendInstruction, ::Type{CPUCore})
     return if send_instruction.on_machine
         Expr(
             :call,
             send,
             DEVICE_MANAGER_SYM,
             Val(true),
-            send_instruction.dest.id,
-            Symbol(to_var_name(send_instruction.id)),
-            send_instruction.id,
+            send_instruction.dest_id,
+            Symbol(to_var_name(send_instruction.data_id)),
+            send_instruction.data_id,
         )
     else
         Expr(
@@ -79,27 +79,27 @@ function lower_to_expr(send_instruction::SendInstruction, ::CPU)
             send,
             DEVICE_MANAGER_SYM,
             Val(false),
-            send_instruction.dest.id,
-            Symbol(to_var_name(send_instruction.id)),
-            send_instruction.id
+            send_instruction.dest_id,
+            Symbol(to_var_name(send_instruction.data_id)),
+            send_instruction.data_id
         )
     end
 end
 
 """
-    lower_to_expr(recv_instruction::RecvInstruction, ::CPU)
+    lower_to_expr(recv_instruction::RecvInstruction, ::CPUCore)
 
-Generate and return an expression from this receive instruction on a [`CPU`](@ref).
+Generate and return an expression from this receive instruction on a `CPUCore`.
 """
-function lower_to_expr(recv_instruction::RecvInstruction, ::CPU)
+function lower_to_expr(recv_instruction::RecvInstruction, ::Type{CPUCore})
     recv_expr = if recv_instruction.on_machine
         Expr(
             :call,
             get,
             DEVICE_MANAGER_SYM,
             Val(true),
-            recv_instruction.origin.id,
-            recv_instruction.id,
+            recv_instruction.origin_id,
+            recv_instruction.data_id,
             recv_instruction.type,
         )
     else
@@ -108,15 +108,15 @@ function lower_to_expr(recv_instruction::RecvInstruction, ::CPU)
             get,
             DEVICE_MANAGER_SYM,
             Val(false),
-            recv_instruction.origin.id,
-            recv_instruction.id,
+            recv_instruction.origin_id,
+            recv_instruction.data_id,
             recv_instruction.type,
         )
     end
 
     return Expr(
         :(=),
-        Symbol(to_var_name(recv_instruction.id)),
+        Symbol(to_var_name(recv_instruction.data_id)),
         recv_expr
     )
 end

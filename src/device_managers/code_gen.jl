@@ -1,14 +1,14 @@
 """
-    device_manager_setup_code(device_id::UUID, cluster::Cluster)
+    device_manager_setup_code(device_id::UUID, cluster::CDAGCluster)
 
 Generate and return the code required to create a device manager for the given
-device for the tape, connecting to the other devices of the [`Cluster`](@ref).
+device for the tape, connecting to the other devices of the [`CDAGCluster`](@ref).
 
 See also: [`AbstractDeviceManager`](@ref), [`DEVICE_MANAGER_SYM`](@ref)
 """
 function device_manager_setup_code(
         device_id::UUID,
-        cluster::Cluster
+        cluster::CDAGCluster
     )
     return Expr(
         :(=),

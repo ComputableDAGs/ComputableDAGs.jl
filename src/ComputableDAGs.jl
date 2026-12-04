@@ -53,5 +53,6 @@ include("machines/utils.jl")
 
 include("tapes/code_gen.jl")
 include("tapes/create.jl")
+include("tapes/utils.jl")
 
 end # module ComputableDAGs

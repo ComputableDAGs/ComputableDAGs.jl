@@ -1,5 +1,5 @@
 """
-    lower(tape::Tape{<:CPU}, cluster::Cluster)
+    lower(tape::Tape{CPUCore}, cluster::CDAGCluster)
 
 Lowers the given [`Tape`](@ref) down to an `Expr` containing all calls in
 order, first the input assignments (which may be empty if this is not the
@@ -7,17 +7,17 @@ starting device), then all of the schedule tasks.
 
 The cluster is required to set up the device managers correctly.
 """
-function lower(tape::Tape{CPU}, cluster::Cluster)
+function lower(tape::Tape{CPUCore}, cluster::CDAGCluster)
     return Expr(
         :block,
         device_manager_setup_code(tape.device.id, cluster),
-        lower_to_expr.(tape.input_assignment_code, Ref(tape.device))...,
+        lower_to_expr.(tape.input_assignment_code, Ref(acc_type(tape)))...,
         # TODO: fix this for tape_files, produces invalid code otherwise
         #Expr(:noinline, true),
-        lower_to_expr.(tape.schedule, Ref(tape.device))...,
+        lower_to_expr.(tape.schedule, Ref(acc_type(tape)))...,
         #Expr(:noinline, false),
         device_manager_destroy_code(tape.device.id),
-        Expr(:return, is_entry(tape.device) ? tape.output_symbol : nothing)
+        Expr(:return, is_entry_device(cluster, tape.device) ? tape.output_symbol : nothing)
     )
 end
 
@@ -25,7 +25,7 @@ end
 """
     tape_function(
         tape::Tape,
-        cluster::Cluster,
+        cluster::CDAGCluster,
         context_module::Module
     )
 
@@ -34,16 +34,16 @@ generated from the given [`Tape`](@ref). The context module should be set to
 `@__MODULE__` by the caller to ensure functions from their context module can
 be seen inside the generated function.
 
-The [`Cluster`](@ref) is required to set up the device managers correctly.
+The [`CDAGCluster`](@ref) is required to set up the device managers correctly.
 """
-function tape_function(tape::Tape, cluster::Cluster, context_module::Module)
+function tape_function(tape::Tape, cluster::CDAGCluster, context_module::Module)
     global INITIALIZED_MODULES
     if !(context_module in INITIALIZED_MODULES)
         RuntimeGeneratedFunctions.init(context_module)
         push!(INITIALIZED_MODULES, context_module)
     end
 
-    function_signature = if is_entry(tape.device)
+    function_signature = if is_entry_device(cluster, tape.device)
         Expr(:call, Symbol("compute_$(tape.device.id)"), :input)
     else
         Expr(:call, Symbol("compute_$(tape.device.id)"))
@@ -60,7 +60,7 @@ function tape_function(tape::Tape, cluster::Cluster, context_module::Module)
     return invokelatest(RuntimeGeneratedFunction, @__MODULE__, context_module, expr)
 end
 
-function tape_files(tape_rack::TapeRack, cluster::Cluster, context_module::Module; path::String = "./out/")
+function tape_files(tape_rack::TapeRack, cluster::CDAGCluster, context_module::Module; path::String = "./out/")
     mkpath(path)
 
     files = String[]
@@ -69,7 +69,7 @@ function tape_files(tape_rack::TapeRack, cluster::Cluster, context_module::Modul
         dev_id = dev.id
         function_body = lower(tape, cluster)
 
-        filename = if is_entry(dev)
+        filename = if is_entry_device(cluster, dev)
             "entry_dev_$(dev_id).jl"
         else
             "dev_$(dev_id).jl"
@@ -80,7 +80,7 @@ function tape_files(tape_rack::TapeRack, cluster::Cluster, context_module::Modul
 
         dev_id_san = replace(string(dev_id), "-" => "_")
 
-        function_signature = if is_entry(dev)
+        function_signature = if is_entry_device(cluster, dev)
             "function compute_$(dev_id_san)(input)"
         else
             "function compute_$(dev_id_san)()"
@@ -88,7 +88,7 @@ function tape_files(tape_rack::TapeRack, cluster::Cluster, context_module::Modul
 
         open(filepath, "w") do f
             println(f, "using ComputableDAGs")
-            println(f, "using ComputableDAGs: ZMQDeviceManager, Cluster, Machine, AbstractDevice, CPU")
+            println(f, "using ComputableDAGs: ZMQDeviceManager, CDAGCluster, Machine, CPU")
             println(f, "using $(context_module)")
             println(f, "using UUIDs")
             println(f, "\n")
@@ -96,7 +96,7 @@ function tape_files(tape_rack::TapeRack, cluster::Cluster, context_module::Modul
             println(f, function_body)
             println(f, "end")
             println(f, "\n")
-            if !is_entry(dev)
+            if !is_entry_device(cluster, dev)
                 println(f, "compute_$(dev_id_san)()")
             end
         end
@@ -105,11 +105,11 @@ function tape_files(tape_rack::TapeRack, cluster::Cluster, context_module::Modul
 end
 
 """
-    lower(tape_rack::TapeRack, cluster::Cluster, context_module::Module)
+    lower(tape_rack::TapeRack, cluster::CDAGCluster, context_module::Module)
 
 Lowers the entire given [`TapeRack`](@ref).
 """
-function lower(tape_rack::TapeRack, cluster::Cluster, context_module::Module)
+function lower(tape_rack::TapeRack, cluster::CDAGCluster, context_module::Module)
     functions = tape_function.(tape_rack.tapes, Ref(cluster), Ref(context_module))
 
     # TODO fix

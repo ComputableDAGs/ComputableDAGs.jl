@@ -1,6 +1,8 @@
 using ComputableDAGs
 using ComputableDAGs: create_device_manager, close_device_manager, send, get,
-    ZMQDeviceManager, CPU, Machine, Cluster
+    ZMQDeviceManager, Machine, CDAGCluster
+
+using VirtualClusters
 
 using Random
 using UUIDs
@@ -8,16 +10,21 @@ using UUIDs
 RNG = Xoshiro(69)
 
 @testset "$DEV_MANAGER_BACKEND" for DEV_MANAGER_BACKEND in [ZMQDeviceManager]
-    cpu1 = CPU(1, true)
-    cpu2 = CPU(1, false)
-    cpu3 = CPU(4, false)
+
+    # define exec groups ("devices")
+    cpu1 = Device(4, CPUCore(1, 4.0))
+    cpu2 = Device(2, CPUCore(1, 2.0))
+    cpu3 = Device(6, CPUCore(4, 2.0))
 
     id1 = cpu1.id
     id2 = cpu2.id
     id3 = cpu3.id
 
-    machine = Machine([cpu1, cpu2, cpu3], true)
-    cluster = Cluster{DEV_MANAGER_BACKEND}([machine])
+    # make one machine of all the exec groups
+    machine = Machine(; exec_groups = [cpu1, cpu2, cpu3])
+    vc = VirtualCluster()
+    add!(vc, machine)
+    cluster = CDAGCluster{DEV_MANAGER_BACKEND}(vc, cpu1.id)
 
     @testset "Creation" begin
         @testset "Positive Test, Single Machine" begin
