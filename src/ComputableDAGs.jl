@@ -55,4 +55,6 @@ include("tapes/code_gen.jl")
 include("tapes/create.jl")
 include("tapes/utils.jl")
 
+include("virtual_clusters/slurm.jl")
+
 end # module ComputableDAGs

@@ -9,7 +9,9 @@ Nodes are the objects that make up the computational graphs that everything base
 ## Types
 
 ```@docs
+AbstractNode
 Node
+DeviceNode
 ```
 
 ## Functions

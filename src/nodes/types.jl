@@ -1,5 +1,14 @@
 """
-    Node{Task <: AbstractTask}
+    AbstractNode
+
+An abstract base type for Nodes.
+
+See also [`Node`](@ref), [`DeviceNode`](@ref)
+"""
+abstract type AbstractNode end
+
+"""
+    Node{Task <: AbstractTask} <: AbstractNode
 
 A node in a [`ComputableDAG`](@ref). Each node is uniquely identifiable by its
 `id::UUID`, and identifies other nodes (for its [`dependencies`](@ref),
@@ -24,8 +33,10 @@ The node also carries information about the schedule of the graph; it has:
 
 Finally, a node carries scheduling-related information that may be used by an
 estimator.
+
+See also: [`AbstractNode`](@ref)
 """
-mutable struct Node{Task <: AbstractTask}
+mutable struct Node{Task <: AbstractTask} <: AbstractNode
     id::UUID
 
     task::Task
@@ -59,4 +70,24 @@ mutable struct Node{Task <: AbstractTask}
     # largest sum of path from this node to exit node
     # bounded by critical path
     b_level::Float64
+end
+
+"""
+    DeviceNode <: AbstractNode
+
+The final precedent node in every "chain" of nodes on a device. This node
+carries the mapping of a chain of nodes and the device (`ExecGroup` from
+VirtualClusters.jl) they are scheduled to.
+
+It implements the same functions as [`Node`](@ref) for compatability with it, such
+as [`dependents`](@ref) etc., but returns an empty vector for all except [`antecedent`](@ref).
+
+See also: [`AbstractNode`](@ref)
+"""
+struct DeviceNode <: AbstractNode
+    id::UUID
+
+    antecedent::UUID
+
+    dev_id::UUID
 end

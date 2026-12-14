@@ -10,7 +10,7 @@ const NULL_UUID = UUID(0)
 """
     MANAGEMENT_PORT
 
-A fixed port used for initial exchange of each device's socket info.
+A fixed port used for as the starting point when looking for a free port.
 """
 const MANAGEMENT_PORT = 15678
 

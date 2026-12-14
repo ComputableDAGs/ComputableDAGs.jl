@@ -9,6 +9,9 @@ function is_entry_node(node::Node)
     return isempty(node.dependencies)
 end
 
+is_entry_node(::DeviceNode) = false
+
+
 """
     is_exit_node(node::Node)
 
@@ -19,6 +22,8 @@ Note that this does not check whether the node is part of a [`ComputableDAG`](@r
 function is_exit_node(node::Node)
     return isempty(node.dependents)
 end
+
+is_exit_node(::DeviceNode) = false
 
 """
     task(node::Node)
