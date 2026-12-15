@@ -27,7 +27,7 @@ has:
 
 The node also carries information about the schedule of the graph; it has:
 - an [`antecedent`](@ref): The node running before this one on the same
-  device, if any (it could be the first one).
+  device. If it is the first node on a device the antecedent is the respective [`DeviceNode`](@ref).
 - a [`precedent`](@ref): The node running after this one on the same device,
   if any (it could be the last one).
 
