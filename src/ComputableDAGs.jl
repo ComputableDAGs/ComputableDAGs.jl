@@ -24,6 +24,7 @@ include("utility.jl")
 
 include("tasks/types.jl")
 include("nodes/types.jl")
+include("diff/types.jl")
 include("operations/types.jl")
 include("computable_dags/types.jl")
 include("device_managers/types.jl")
